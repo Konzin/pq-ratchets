@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: scatter-Horner products in a round loop at 22,903 gas",
+  "claim": "The 1,642-byte Prague runtime uses 22,903 worst-case execution gas on successful calls to verifyPrivacyPiop, down from the credited frontier of 25,710 gas (a 2,807-gas improvement, above the 2,750 minimum step), as measured by the pinned evm-equivalence-v1 checker. Each of the 12 GF(2^128) multiplications uses byte-sliced challenge masks prepared once per round and radix-4 Horner tiles over the operand bytes with 3-lane broadcast.",
+  "novelty": "Compared with the credited frontier rung PR #152 (25,710 gas, stack-resident challenge masks), this rung ports the scatter-Horner multiplier technique family of the credited GF(2^128) coset rung PR #244 into the privacy PIOP: challenge tower limbs are scattered at 80-bit stride to build 8 byte-sliced masks per round, operand bytes are broadcast across 3 lanes, and 4 radix-4 Horner tiles accumulate the packed unreduced tower product, followed by parallel lane reduction. The 6 rounds run in one loop with calldatacopy transcript loading, deferred bad-input enforcement, and broadcast consumption in the last Horner step of each byte. This is an own implementation; no incumbent code was copied.",
+  "prior_art": [],
+  "research_direction": "Scatter-Horner GF(2^128) multiplication inside the privacy PIOP round loop",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked the live credited frontier via pnp list (195 records; leanpcs-privacy-piop-sumcheck-evm frontier 25,710 gas from PR #152) and open PRs against MuncleUscles/pq-ratchets:research claiming lower gas for this target, all with failing preflight at check time. Studied the credited GF(2^128) coset rung PR #244 technique family and implemented the multiplier independently."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/konzin-privacy-piop-22903.json",
+    "reproduce": "pnp check research/submissions/konzin-privacy-piop-22903.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/konzin-privacy-piop-22903.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1D01bB06984a7106d831ee33CdE294860e25a1A4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Own hand-assembled EVM implementation (round loop, mask preparation, scatter-Horner products, packed recombination, parallel reduction), local simulator verification against the reference semantics including constructed ok=true and malformed calldata, and Yul verbatim source packaging. Technique family credited to PR #152 and PR #244."
+  },
+  "limitations": "Equivalence covers the success flag for all calldata at zero call value and exact returndata on success; revert payloads and failure-path gas are not covered. The 22,903-gas rung remains far above the 3,500 hard bound; further rungs would need a cheaper multiplier core."
+}
